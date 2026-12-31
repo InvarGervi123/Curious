@@ -4,7 +4,7 @@ import android.Manifest
 import android.content.*
 import android.net.Uri
 import android.os.*
-import android.speech.tts.*
+
 import android.widget.Toast
 import androidx.activity.*
 import androidx.activity.compose.*
@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import org.json.JSONArray
-import java.util.Locale
+
 
 private val gold = Color(0xFFFFDA8A)
 private val muted = Color(0xFFAAA9A5)
@@ -123,24 +123,36 @@ private fun Magazine(stories: List<Story>, initial: String?) {
                 }
             }
         } else key(story.title) {
+            val reader = remember { ReadAlong(context, story.body) }
+            val scrollText = rememberScrollState()
+            DisposableEffect(reader) { onDispose { reader.close() } }
             LaunchedEffect(story.title) {
                 recent = listOf(story.title) + (recent - story.title)
                 prefs.edit().putString("history", JSONArray(recent).toString()).apply()
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { current = null }) { Text("← Back") }
-                Listen(story.body)
                 TextButton(onClick = {
                     saved = if (story.title in saved) saved - story.title else saved + story.title
                     prefs.edit().putStringSet("saved", saved).apply()
                 }) { Text(if (story.title in saved) "Saved ✓" else "Save") }
                 TextButton(onClick = { settings = true }) { Text("Aa") }
             }
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 20.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { if (reader.playing) reader.pause() else reader.play() }) {
+                    Text(if (reader.playing) "Pause" else if (reader.highlight != null) "Resume" else "Play")
+                }
+                TextButton(onClick = reader::stop, enabled = reader.playing || reader.highlight != null) {
+                    Text("Stop")
+                }
+                TextButton(onClick = reader::changeSpeed) { Text("${reader.speed}×") }
+            }
+            Column(Modifier.verticalScroll(scrollText)) {
+                Spacer(Modifier.height(20.dp))
                 Label(story.topic)
                 Text(story.title, Modifier.padding(vertical = 18.dp), fontFamily = serif,
                     fontSize = 34.sp, lineHeight = 40.sp)
-                ReadingText(story.body, size) { selection = it }
+                ReadingText(story.body, size, reader.highlight, scrollText) { selection = it }
                 Spacer(Modifier.height(18.dp))
                 HorizontalDivider()
                 TextButton(onClick = { browse(story.url) }) { Text("Source · " + story.source + " ↗") }
@@ -192,44 +204,4 @@ private fun Magazine(stories: List<Story>, initial: String?) {
 @Composable
 private fun Label(name: String) {
     Text(name.uppercase(), color = gold, letterSpacing = 1.6.sp, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-}
-
-@Composable
-private fun Listen(body: String) {
-    val context = LocalContext.current
-    var engine by remember { mutableStateOf<TextToSpeech?>(null) }
-    var playing by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { engine?.shutdown() } }
-    fun finish(failed: Boolean) {
-        playing = false
-        if (failed) Toast.makeText(context, "Check your English speech engine and voice data.", Toast.LENGTH_LONG).show()
-    }
-    TextButton(onClick = {
-        if (playing) {
-            engine?.stop()
-            playing = false
-        } else {
-            playing = true
-            engine?.shutdown()
-            val main = Handler(Looper.getMainLooper())
-            var speaker: TextToSpeech? = null
-            speaker = TextToSpeech(context.applicationContext) { status ->
-                main.post {
-                    val voice = speaker ?: return@post
-                    if (!playing || engine !== voice) return@post
-                    if (status != TextToSpeech.SUCCESS || voice.setLanguage(Locale.ENGLISH) < 0) {
-                        finish(true)
-                        return@post
-                    }
-                    voice.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(id: String) {}
-                        override fun onDone(id: String) { main.post { if (engine === voice) finish(false) } }
-                        override fun onError(id: String) { main.post { if (engine === voice) finish(true) } }
-                    })
-                    if (voice.speak(body, TextToSpeech.QUEUE_FLUSH, null, "story") == TextToSpeech.ERROR) finish(true)
-                }
-            }
-            engine = speaker
-        }
-    }) { Text(if (playing) "Stop" else "Listen") }
 }

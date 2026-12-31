@@ -6,15 +6,15 @@ Curious includes 50 original short articles written in simple English. The colle
 
 ## Install
 
-1. On Android 8.0 or newer, download [Curious 0.1.0](https://github.com/InvarGervi123/Curious/releases/download/v0.1.0/Curious-v0.1.0.apk).
-2. Compare the file’s SHA-256 hash with the [release checksum](https://github.com/InvarGervi123/Curious/releases/download/v0.1.0/Curious-v0.1.0.apk.sha256).
+1. On Android 8.0 or newer, download [Curious 0.1.1](https://github.com/InvarGervi123/Curious/releases/download/v0.1.1/Curious-v0.1.1.apk).
+2. Compare the file’s SHA-256 hash with the [release checksum](https://github.com/InvarGervi123/Curious/releases/download/v0.1.1/Curious-v0.1.1.apk.sha256).
 3. Open the APK and follow Android’s prompts. Android may ask you to allow installation from your browser or file manager.
 
 ## Reading
 
 - Read the entire collection offline in a black, edge-to-edge layout. Use **Aa** to change type size or opt into a daily notification. Android may delay the morning reminder to save power.
 - **Save** keeps a story in **Saved**. **History** shows recently opened stories first.
-- **Listen** uses the Android speech engine. Offline speech depends on an installed English voice.
+- **Read Along** uses Android speech and prefers an installed offline English voice. Tap Play, Pause, Resume or Stop. Tap the speed to cycle from 0.75× to 2×. The reader scrolls with the highlighted word, or sentence when timing is unavailable. Resume restarts the current word or sentence.
 - Tap a word, or long-press and drag to select text and choose **Translate selection**. Choose Hebrew or Russian to open Google Translate. The selected text is sent to Google through the external link. Translation and reference links require internet access.
 
 Curious has no backend. Reading history, saved stories and preferences stay in app storage. The app requests notification access for daily stories and receives the boot event to restore enabled reminders.
@@ -40,3 +40,4 @@ Each article in `app/src/main/assets` contains a unique title, topic, body, sour
 ## License
 
 Curious is distributed under the [Apache License 2.0](LICENSE). External references belong to their respective publishers.
+

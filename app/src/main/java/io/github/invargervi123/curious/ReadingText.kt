@@ -1,6 +1,13 @@
 package io.github.invargervi123.curious
 
 import android.graphics.Typeface
+import android.text.Spannable
+import android.text.style.BackgroundColorSpan
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import android.view.*
 import android.widget.TextView
 import androidx.compose.runtime.*
@@ -8,10 +15,24 @@ import androidx.compose.ui.viewinterop.AndroidView
 
 // Let Android handle selection handles, magnification and copying.
 @Composable
-fun ReadingText(body: String, size: Int, translate: (String) -> Unit) {
+fun ReadingText(body: String, size: Int, range: IntRange?, scroll: ScrollState, translate: (String) -> Unit) {
     val onTranslate by rememberUpdatedState(translate)
-    AndroidView(factory = { context ->
+    var view by remember { mutableStateOf<TextView?>(null) }
+    var top by remember { mutableFloatStateOf(0f) }
+    val marker = remember { BackgroundColorSpan(0xff795315.toInt()) }
+    val line = range?.let { view?.layout?.getLineForOffset(it.first) }
+    LaunchedEffect(line, top, size, scroll.viewportSize) {
+        val text = view ?: return@LaunchedEffect
+        val layout = text.layout ?: return@LaunchedEffect
+        if (line == null || scroll.viewportSize <= 0) return@LaunchedEffect
+        val y = top + text.totalPaddingTop + layout.getLineTop(line) - scroll.value
+        val height = layout.getLineBottom(line) - layout.getLineTop(line)
+        if (y < 0 || y + height * 2 > scroll.viewportSize)
+            scroll.animateScrollBy(y - scroll.viewportSize * .32f)
+    }
+    AndroidView(modifier = Modifier.onGloballyPositioned { top = it.positionInParent().y }, factory = { context ->
         TextView(context).apply {
+            view = this
             text = body
             typeface = Typeface.SERIF
             setTextColor(0xffe7e4dd.toInt())
@@ -43,5 +64,10 @@ fun ReadingText(body: String, size: Int, translate: (String) -> Unit) {
             })
             setOnTouchListener { _, event -> taps.onTouchEvent(event); false }
         }
-    }, update = { it.textSize = size.toFloat() })
+    }, update = {
+        it.textSize = size.toFloat()
+        val text = it.text as Spannable
+        text.removeSpan(marker)
+        if (range != null) text.setSpan(marker, range.first, range.last + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+    })
 }
